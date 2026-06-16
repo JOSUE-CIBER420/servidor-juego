@@ -1,0 +1,14 @@
+{
+  "name": "juego-cooperativo-servidor",
+  "version": "1.0.0",
+  "description": "Servidor en tiempo real para el juego",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.19.2",
+    "socket.io": "^4.7.5"
+  }
+}

@@ -1,0 +1,54 @@
+const express = require('express');
+const http = require('http');
+const { Server } = require('socket.io');
+const cors = require('cors');
+
+const app = express();
+app.use(cors());
+
+const server = http.createServer(app);
+const io = new Server(server, {
+    cors: {
+        origin: "*", // Permite que tu GitHub Pages se conecte aquí
+        methods: ["GET", "POST"]
+    }
+});
+
+let players = {};
+
+io.on('connection', (socket) => {
+    console.log(`Jugador conectado: ${socket.id}`);
+
+    let role = "Fuego";
+    if (Object.values(players).some(p => p.role === "Fuego")) {
+        role = "Agua";
+    }
+
+    players[socket.id] = {
+        x: role === "Fuego" ? 100 : 200,
+        y: 300,
+        role: role
+    };
+
+    socket.emit('init', { id: socket.id, role: role, players: players });
+    socket.broadcast.emit('newPlayer', { id: socket.id, player: players[socket.id] });
+
+    socket.on('playerMove', (data) => {
+        if (players[socket.id]) {
+            players[socket.id].x = data.x;
+            players[socket.id].y = data.y;
+            socket.broadcast.emit('playerMoved', { id: socket.id, x: data.x, y: data.y });
+        }
+    });
+
+    socket.on('disconnect', () => {
+        console.log(`Jugador desconectado: ${socket.id}`);
+        delete players[socket.id];
+        io.emit('playerLeft', socket.id);
+    });
+});
+
+const PORT = process.env.PORT || 3000;
+server.listen(PORT, () => {
+    console.log(`Servidor corriendo en el puerto ${PORT}`);
+});
